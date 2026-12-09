@@ -2078,6 +2078,978 @@ model BpmOaLeave {
   @@map("bpm_oa_leaves")
 }
 
+// ================= Report 报表与 BI 大屏模块 =================
+
+model ReportGoViewProject {
+  id        Int          @id @default(autoincrement())
+  name      String       @db.VarChar(100)
+  picUrl    String?      @map("pic_url") @db.VarChar(500)
+  content   String?      @db.Text
+  status    CommonStatus @default(ENABLE)
+  remark    String?      @db.VarChar(500)
+  creatorId Int          @map("creator_id")
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@index([creatorId])
+  @@index([tenantId])
+  @@map("report_go_view_projects")
+}
+
+model ReportFile {
+  id        Int          @id @default(autoincrement())
+  name      String       @unique @db.VarChar(128)
+  content   String       @db.Text
+  remark    String?      @db.VarChar(500)
+  status    CommonStatus @default(ENABLE)
+  creatorId Int?         @map("creator_id")
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("report_files")
+}
+
+// ================= AI 大模型、知识库与内容创作模块 =================
+
+model AiApiKey {
+  id        Int          @id @default(autoincrement())
+  name      String       @db.VarChar(100)
+  apiKey    String       @map("api_key") @db.VarChar(500)
+  platform  String       @db.VarChar(32)
+  url       String?      @db.VarChar(500)
+  status    CommonStatus @default(ENABLE)
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  models    AiModel[]
+
+  @@index([tenantId])
+  @@map("ai_api_keys")
+}
+
+model AiModel {
+  id          Int          @id @default(autoincrement())
+  keyId       Int          @map("key_id")
+  name        String       @db.VarChar(100)
+  model       String       @db.VarChar(100)
+  platform    String       @db.VarChar(32)
+  type        Int          @default(1) // 1=CHAT, 2=IMAGE, 3=EMBEDDING
+  sort        Int          @default(0)
+  status      CommonStatus @default(ENABLE)
+  temperature Float?
+  maxTokens   Int?         @map("max_tokens")
+  maxContexts Int          @default(10) @map("max_contexts")
+  tenantId    Int          @default(1) @map("tenant_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  apiKey      AiApiKey     @relation(fields: [keyId], references: [id])
+
+  @@index([keyId])
+  @@index([tenantId])
+  @@map("ai_models")
+}
+
+model AiChatRole {
+  id            Int          @id @default(autoincrement())
+  userId        Int?         @map("user_id")
+  modelId       Int?         @map("model_id")
+  name          String       @db.VarChar(100)
+  avatar        String?      @db.VarChar(500)
+  category      String?      @db.VarChar(64)
+  sort          Int          @default(0)
+  description   String?      @db.VarChar(500)
+  systemMessage String?      @map("system_message") @db.Text
+  publicStatus  Boolean      @default(true) @map("public_status")
+  status        CommonStatus @default(ENABLE)
+  tenantId      Int          @default(1) @map("tenant_id")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("ai_chat_roles")
+}
+
+model AiChatConversation {
+  id            Int       @id @default(autoincrement())
+  userId        Int       @map("user_id")
+  title         String    @db.VarChar(200)
+  pinned        Boolean   @default(false)
+  pinnedTime    DateTime? @map("pinned_time")
+  roleId        Int?      @map("role_id")
+  modelId       Int?      @map("model_id")
+  model         String?   @db.VarChar(100)
+  knowledgeId   Int?      @map("knowledge_id")
+  systemMessage String?   @map("system_message") @db.Text
+  temperature   Float?
+  maxTokens     Int?      @map("max_tokens")
+  maxContexts   Int       @default(10) @map("max_contexts")
+  tenantId      Int       @default(1) @map("tenant_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  messages      AiChatMessage[]
+
+  @@index([userId])
+  @@index([tenantId])
+  @@map("ai_chat_conversations")
+}
+
+model AiChatMessage {
+  id             Int                @id @default(autoincrement())
+  conversationId Int                @map("conversation_id")
+  replyId        Int?               @map("reply_id")
+  userId         Int                @map("user_id")
+  roleId         Int?               @map("role_id")
+  type           String             @db.VarChar(20) // user | assistant | system
+  model          String?            @db.VarChar(100)
+  modelId        Int?               @map("model_id")
+  content        String             @db.Text
+  useContext     Boolean            @default(true) @map("use_context")
+  segmentIds     Json?              @map("segment_ids")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  conversation   AiChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@map("ai_chat_messages")
+}
+
+model AiKnowledge {
+  id                  Int          @id @default(autoincrement())
+  userId              Int          @map("user_id")
+  name                String       @db.VarChar(128)
+  description         String?      @db.VarChar(1000)
+  embeddingModelId    Int?         @map("embedding_model_id")
+  topK                Int          @default(3) @map("top_k")
+  similarityThreshold Float        @default(0.1) @map("similarity_threshold")
+  status              CommonStatus @default(ENABLE)
+  tenantId            Int          @default(1) @map("tenant_id")
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  documents           AiKnowledgeDocument[]
+  segments            AiKnowledgeSegment[]
+
+  @@index([tenantId])
+  @@map("ai_knowledges")
+}
+
+model AiKnowledgeDocument {
+  id               Int          @id @default(autoincrement())
+  knowledgeId      Int          @map("knowledge_id")
+  name             String       @db.VarChar(255)
+  url              String?      @db.VarChar(1000)
+  content          String       @db.Text
+  contentLength    Int          @default(0) @map("content_length")
+  tokens           Int          @default(0)
+  segmentMaxTokens Int          @default(500) @map("segment_max_tokens")
+  retrievalCount   Int          @default(0) @map("retrieval_count")
+  status           CommonStatus @default(ENABLE)
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  knowledge        AiKnowledge  @relation(fields: [knowledgeId], references: [id], onDelete: Cascade)
+  segments         AiKnowledgeSegment[]
+
+  @@index([knowledgeId])
+  @@map("ai_knowledge_documents")
+}
+
+model AiKnowledgeSegment {
+  id             Int                 @id @default(autoincrement())
+  knowledgeId    Int                 @map("knowledge_id")
+  documentId     Int                 @map("document_id")
+  content        String              @db.Text
+  contentLength  Int                 @default(0) @map("content_length")
+  tokens         Int                 @default(0)
+  retrievalCount Int                 @default(0) @map("retrieval_count")
+  status         CommonStatus        @default(ENABLE)
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  knowledge      AiKnowledge         @relation(fields: [knowledgeId], references: [id], onDelete: Cascade)
+  document       AiKnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([knowledgeId])
+  @@index([documentId])
+  @@map("ai_knowledge_segments")
+}
+
+model AiWriteRecord {
+  id               Int      @id @default(autoincrement())
+  userId           Int      @map("user_id")
+  type             Int      @default(1) // 1=撰写, 2=回复
+  platform         String?  @db.VarChar(32)
+  modelId          Int?     @map("model_id")
+  model            String?  @db.VarChar(100)
+  prompt           String   @db.Text
+  generatedContent String?  @map("generated_content") @db.Text
+  originalContent  String?  @map("original_content") @db.Text
+  length           Int?
+  format           Int?
+  tone             Int?
+  language         Int?
+  errorMessage     String?  @map("error_message") @db.VarChar(1000)
+  tenantId         Int      @default(1) @map("tenant_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([tenantId])
+  @@map("ai_write_records")
+}
+
+model AiImageRecord {
+  id           Int       @id @default(autoincrement())
+  userId       Int       @map("user_id")
+  platform     String?   @db.VarChar(32)
+  modelId      Int?      @map("model_id")
+  model        String?   @db.VarChar(100)
+  prompt       String    @db.Text
+  width        Int       @default(1024)
+  height       Int       @default(1024)
+  status       Int       @default(10) // 10=生成中, 20=成功, 30=失败
+  finishTime   DateTime? @map("finish_time")
+  errorMessage String?   @map("error_message") @db.VarChar(1000)
+  picUrl       String?   @map("pic_url") @db.VarChar(1000)
+  publicStatus Boolean   @default(false) @map("public_status")
+  options      Json?
+  tenantId     Int       @default(1) @map("tenant_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([tenantId])
+  @@map("ai_image_records")
+}
+
+// ================= 商城进阶营销玩法与分销佣金模块 =================
+
+model MallSeckillConfig {
+  id            Int          @id @default(autoincrement())
+  name          String       @db.VarChar(100)
+  startTime     String       @map("start_time") @db.VarChar(16) // 如 08:00:00
+  endTime       String       @map("end_time") @db.VarChar(16)   // 如 10:00:00
+  sliderPicUrls Json?        @map("slider_pic_urls")
+  status        CommonStatus @default(ENABLE)
+  tenantId      Int          @default(1) @map("tenant_id")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("mall_seckill_configs")
+}
+
+model MallSeckillActivity {
+  id               Int          @id @default(autoincrement())
+  spuId            Int          @map("spu_id")
+  name             String       @db.VarChar(128)
+  status           CommonStatus @default(ENABLE)
+  remark           String?      @db.VarChar(500)
+  startTime        DateTime     @map("start_time")
+  endTime          DateTime     @map("end_time")
+  sort             Int          @default(0)
+  configIds        Json         @map("config_ids") // number[]
+  totalLimitCount  Int?         @map("total_limit_count")
+  singleLimitCount Int?         @map("single_limit_count")
+  stock            Int          @default(0)
+  totalStock       Int          @default(0) @map("total_stock")
+  products         Json         // [{ skuId, seckillPrice, stock }]
+  tenantId         Int          @default(1) @map("tenant_id")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  @@index([spuId])
+  @@index([tenantId])
+  @@map("mall_seckill_activities")
+}
+
+model MallCombinationActivity {
+  id               Int          @id @default(autoincrement())
+  name             String       @db.VarChar(128)
+  spuId            Int          @map("spu_id")
+  totalLimitCount  Int?         @map("total_limit_count")
+  singleLimitCount Int?         @map("single_limit_count")
+  startTime        DateTime     @map("start_time")
+  endTime          DateTime     @map("end_time")
+  userSize         Int          @default(2) @map("user_size")
+  limitDuration    Int          @default(24) @map("limit_duration") // 成团有效期（小时）
+  virtualGroup     Boolean      @default(false) @map("virtual_group")
+  status           CommonStatus @default(ENABLE)
+  products         Json         // [{ skuId, combinationPrice }]
+  tenantId         Int          @default(1) @map("tenant_id")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  @@index([spuId])
+  @@index([tenantId])
+  @@map("mall_combination_activities")
+}
+
+model MallCombinationRecord {
+  id               Int       @id @default(autoincrement())
+  activityId       Int       @map("activity_id")
+  spuId            Int       @map("spu_id")
+  skuId            Int       @map("sku_id")
+  count            Int       @default(1)
+  userId           Int       @map("user_id")
+  nickname         String?   @db.VarChar(64)
+  avatar           String?   @db.VarChar(500)
+  headId           Int       @default(0) @map("head_id") // 0=团长，>0=团长记录 ID
+  status           Int       @default(0) // 0=进行中, 1=拼团成功, 2=拼团失败
+  orderId          Int?      @map("order_id")
+  combinationPrice Int       @map("combination_price")
+  userSize         Int       @map("user_size")
+  userCount        Int       @default(1) @map("user_count")
+  virtualGroup     Boolean   @default(false) @map("virtual_group")
+  expireTime       DateTime  @map("expire_time")
+  startTime        DateTime  @map("start_time")
+  endTime          DateTime? @map("end_time")
+  tenantId         Int       @default(1) @map("tenant_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([activityId, headId])
+  @@index([userId])
+  @@index([tenantId])
+  @@map("mall_combination_records")
+}
+
+model MallBargainActivity {
+  id                Int          @id @default(autoincrement())
+  name              String       @db.VarChar(128)
+  startTime         DateTime     @map("start_time")
+  endTime           DateTime     @map("end_time")
+  status            CommonStatus @default(ENABLE)
+  spuId             Int          @map("spu_id")
+  skuId             Int          @map("sku_id")
+  bargainFirstPrice Int          @map("bargain_first_price") // 原价/起始价（分）
+  bargainMinPrice   Int          @map("bargain_min_price")   // 底价（分）
+  stock             Int          @default(0)
+  totalStock        Int          @default(0) @map("total_stock")
+  helpMaxCount      Int          @default(10) @map("help_max_count")
+  bargainCount      Int          @default(5) @map("bargain_count")
+  totalLimitCount   Int          @default(1) @map("total_limit_count")
+  randomMinPrice    Int          @default(10) @map("random_min_price")
+  randomMaxPrice    Int          @default(100) @map("random_max_price")
+  tenantId          Int          @default(1) @map("tenant_id")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  @@index([spuId])
+  @@index([tenantId])
+  @@map("mall_bargain_activities")
+}
+
+model MallBargainRecord {
+  id                Int      @id @default(autoincrement())
+  activityId        Int      @map("activity_id")
+  userId            Int      @map("user_id")
+  spuId             Int      @map("spu_id")
+  skuId             Int      @map("sku_id")
+  bargainFirstPrice Int      @map("bargain_first_price")
+  bargainPrice      Int      @map("bargain_price") // 当前砍后价格（分）
+  status            Int      @default(1) // 1=砍价中, 2=砍价成功, 3=砍价失败
+  orderId           Int?     @map("order_id")
+  endTime           DateTime @map("end_time")
+  tenantId          Int      @default(1) @map("tenant_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([activityId, userId])
+  @@index([tenantId])
+  @@map("mall_bargain_records")
+}
+
+model MallBargainHelp {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  activityId  Int      @map("activity_id")
+  recordId    Int      @map("record_id")
+  reducePrice Int      @map("reduce_price")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@unique([recordId, userId])
+  @@index([activityId])
+  @@map("mall_bargain_helps")
+}
+
+model MallPromotionActivity {
+  id         Int          @id @default(autoincrement())
+  type       String       @db.VarChar(20) // REWARD | DISCOUNT | POINT
+  name       String       @db.VarChar(128)
+  status     CommonStatus @default(ENABLE)
+  startTime  DateTime     @map("start_time")
+  endTime    DateTime     @map("end_time")
+  remark     String?      @db.VarChar(500)
+  spuId      Int?         @map("spu_id")
+  stock      Int?
+  totalStock Int?         @map("total_stock")
+  rules      Json         // 满减档位/折扣商品/积分兑换规则
+  tenantId   Int          @default(1) @map("tenant_id")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  @@index([type, status])
+  @@index([tenantId])
+  @@map("mall_promotion_activities")
+}
+
+model MallDiyTemplate {
+  id             Int       @id @default(autoincrement())
+  name           String    @db.VarChar(100)
+  used           Boolean   @default(false)
+  usedTime       DateTime? @map("used_time")
+  remark         String?   @db.VarChar(500)
+  previewPicUrls Json?     @map("preview_pic_urls")
+  property       Json?
+  tenantId       Int       @default(1) @map("tenant_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("mall_diy_templates")
+}
+
+model MallDiyPage {
+  id             Int      @id @default(autoincrement())
+  templateId     Int?     @map("template_id")
+  name           String   @db.VarChar(100)
+  remark         String?  @db.VarChar(500)
+  previewPicUrls Json?    @map("preview_pic_urls")
+  property       Json?
+  tenantId       Int      @default(1) @map("tenant_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([templateId])
+  @@index([tenantId])
+  @@map("mall_diy_pages")
+}
+
+model MallBrokerageUser {
+  id               Int       @id @default(autoincrement())
+  userId           Int       @unique @map("user_id")
+  bindUserId       Int?      @map("bind_user_id")
+  bindUserTime     DateTime? @map("bind_user_time")
+  brokerageEnabled Boolean   @default(false) @map("brokerage_enabled")
+  brokerageTime    DateTime? @map("brokerage_time")
+  price            Int       @default(0) // 可用佣金（分）
+  frozenPrice      Int       @default(0) @map("frozen_price") // 冻结佣金（分）
+  tenantId         Int       @default(1) @map("tenant_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([bindUserId])
+  @@index([tenantId])
+  @@map("mall_brokerage_users")
+}
+
+model MallBrokerageRecord {
+  id              Int       @id @default(autoincrement())
+  userId          Int       @map("user_id")
+  bizId           String    @map("biz_id") @db.VarChar(64)
+  bizType         Int       @map("biz_type") // 1=一级推广, 2=二级推广, 3=提现
+  title           String    @db.VarChar(100)
+  price           Int       // 佣金变动额（分）
+  totalPrice      Int       @map("total_price") // 变动后总余额（分）
+  description     String?   @db.VarChar(500)
+  status          Int       @default(0) // 0=待结算, 1=已结算, 2=已取消
+  frozenDays      Int       @default(0) @map("frozen_days")
+  unfreezeTime    DateTime? @map("unfreeze_time")
+  sourceUserLevel Int?      @map("source_user_level")
+  sourceUserId    Int?      @map("source_user_id")
+  tenantId        Int       @default(1) @map("tenant_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId, status])
+  @@index([tenantId])
+  @@map("mall_brokerage_records")
+}
+
+model MallBrokerageWithdraw {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  price       Int       // 实际到账金额（分）
+  feePrice    Int       @default(0) @map("fee_price")
+  totalPrice  Int       @map("total_price") // 申请提现总额（分）
+  type        Int       @default(1) // 1=钱包, 2=银行卡, 3=微信, 4=支付宝
+  name        String?   @db.VarChar(64)
+  accountNo   String?   @map("account_no") @db.VarChar(64)
+  bankName    String?   @map("bank_name") @db.VarChar(64)
+  status      Int       @default(0) // 0=审核中, 10=审核通过, 20=审核驳回
+  auditReason String?   @map("audit_reason") @db.VarChar(255)
+  auditTime   DateTime? @map("audit_time")
+  tenantId    Int       @default(1) @map("tenant_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId, status])
+  @@index([tenantId])
+  @@map("mall_brokerage_withdraws")
+}
+
+// ================= V1 垂直行业模块 1：CRM 客户关系管理 =================
+
+model CrmClue {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(128)
+  followUpStatus  Boolean   @default(false) @map("follow_up_status")
+  contactLastTime DateTime? @map("contact_last_time")
+  contactNextTime DateTime? @map("contact_next_time")
+  ownerUserId     Int       @map("owner_user_id")
+  transformStatus Boolean   @default(false) @map("transform_status")
+  customerId      Int?      @map("customer_id")
+  mobile          String?   @db.VarChar(32)
+  telephone       String?   @db.VarChar(32)
+  qq              String?   @db.VarChar(32)
+  wechat          String?   @db.VarChar(64)
+  email           String?   @db.VarChar(128)
+  areaId          Int?      @map("area_id")
+  detailAddress   String?   @map("detail_address") @db.VarChar(255)
+  industryId      Int?      @map("industry_id")
+  level           Int?
+  source          Int?
+  remark          String?   @db.VarChar(500)
+  tenantId        Int       @default(1) @map("tenant_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([ownerUserId])
+  @@index([tenantId])
+  @@map("crm_clues")
+}
+
+model CrmCustomer {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(128)
+  followUpStatus  Boolean   @default(false) @map("follow_up_status")
+  contactLastTime DateTime? @map("contact_last_time")
+  contactNextTime DateTime? @map("contact_next_time")
+  ownerUserId     Int?      @map("owner_user_id") // null 表示在公海池
+  ownerTime       DateTime? @map("owner_time")
+  lockStatus      Boolean   @default(false) @map("lock_status")
+  dealStatus      Boolean   @default(false) @map("deal_status")
+  mobile          String?   @db.VarChar(32)
+  telephone       String?   @db.VarChar(32)
+  website         String?   @db.VarChar(255)
+  qq              String?   @db.VarChar(32)
+  wechat          String?   @db.VarChar(64)
+  email           String?   @db.VarChar(128)
+  areaId          Int?      @map("area_id")
+  detailAddress   String?   @map("detail_address") @db.VarChar(255)
+  industryId      Int?      @map("industry_id")
+  level           Int?
+  source          Int?
+  remark          String?   @db.VarChar(500)
+  tenantId        Int       @default(1) @map("tenant_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([ownerUserId])
+  @@index([tenantId])
+  @@map("crm_customers")
+}
+
+model CrmContact {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(100)
+  customerId      Int?      @map("customer_id")
+  contactLastTime DateTime? @map("contact_last_time")
+  contactNextTime DateTime? @map("contact_next_time")
+  ownerUserId     Int       @map("owner_user_id")
+  mobile          String?   @db.VarChar(32)
+  telephone       String?   @db.VarChar(32)
+  email           String?   @db.VarChar(128)
+  qq              String?   @db.VarChar(32)
+  wechat          String?   @db.VarChar(64)
+  areaId          Int?      @map("area_id")
+  detailAddress   String?   @map("detail_address") @db.VarChar(255)
+  sex             Int?
+  master          Boolean   @default(false)
+  post            String?   @db.VarChar(64)
+  parentId        Int?      @map("parent_id")
+  remark          String?   @db.VarChar(500)
+  tenantId        Int       @default(1) @map("tenant_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([customerId])
+  @@index([ownerUserId])
+  @@index([tenantId])
+  @@map("crm_contacts")
+}
+
+model CrmProductCategory {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(100)
+  parentId  Int      @default(0) @map("parent_id")
+  tenantId  Int      @default(1) @map("tenant_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([parentId])
+  @@index([tenantId])
+  @@map("crm_product_categories")
+}
+
+model CrmProduct {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(128)
+  no          String   @unique @db.VarChar(64)
+  unit        Int      @default(1)
+  price       Int      @default(0) // 分
+  status      Int      @default(1) // 1=上架, 0=下架
+  categoryId  Int      @map("category_id")
+  description String?  @db.Text
+  ownerUserId Int      @map("owner_user_id")
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([categoryId])
+  @@index([tenantId])
+  @@map("crm_products")
+}
+
+model CrmBusiness {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(128)
+  statusTypeId    Int?      @map("status_type_id")
+  statusId        Int?      @map("status_id")
+  contactNextTime DateTime? @map("contact_next_time")
+  customerId      Int       @map("customer_id")
+  dealTime        DateTime? @map("deal_time")
+  totalProductPrice Int     @default(0) @map("total_product_price")
+  discountPercent Int       @default(0) @map("discount_percent")
+  totalPrice      Int       @default(0) @map("total_price")
+  endStatus       Int?      @map("end_status") // 1=赢单, 2=输单, 3=无效
+  endRemark       String?   @map("end_remark") @db.VarChar(500)
+  ownerUserId     Int       @map("owner_user_id")
+  followUpStatus  Boolean   @default(false) @map("follow_up_status")
+  contactLastTime DateTime? @map("contact_last_time")
+  products        Json?
+  remark          String?   @db.VarChar(500)
+  tenantId        Int       @default(1) @map("tenant_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([customerId])
+  @@index([ownerUserId])
+  @@index([tenantId])
+  @@map("crm_businesses")
+}
+
+model CrmContract {
+  id                Int       @id @default(autoincrement())
+  name              String    @db.VarChar(128)
+  no                String    @unique @db.VarChar(64)
+  customerId        Int       @map("customer_id")
+  businessId        Int?      @map("business_id")
+  orderDate         DateTime  @map("order_date")
+  startTime         DateTime? @map("start_time")
+  endTime           DateTime? @map("end_time")
+  totalProductPrice Int       @default(0) @map("total_product_price")
+  discountPercent   Int       @default(0) @map("discount_percent")
+  totalPrice        Int       @default(0) @map("total_price")
+  contactId         Int?      @map("contact_id")
+  signUserId        Int?      @map("sign_user_id")
+  ownerUserId       Int       @map("owner_user_id")
+  auditStatus       Int       @default(0) // 0=未提交, 10=审批中, 20=审批通过, 30=审批拒绝
+  products          Json?
+  remark            String?   @db.VarChar(500)
+  tenantId          Int       @default(1) @map("tenant_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@index([customerId])
+  @@index([ownerUserId])
+  @@index([tenantId])
+  @@map("crm_contracts")
+}
+
+model CrmReceivablePlan {
+  id           Int       @id @default(autoincrement())
+  period       Int       @default(1)
+  receivableId Int?      @map("receivable_id")
+  price        Int
+  returnTime   DateTime  @map("return_time")
+  returnType   Int       @default(1) @map("return_type")
+  remindDays   Int       @default(0) @map("remind_days")
+  remindTime   DateTime? @map("remind_time")
+  customerId   Int       @map("customer_id")
+  contractId   Int       @map("contract_id")
+  ownerUserId  Int       @map("owner_user_id")
+  remark       String?   @db.VarChar(500)
+  tenantId     Int       @default(1) @map("tenant_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@index([contractId])
+  @@index([customerId])
+  @@index([tenantId])
+  @@map("crm_receivable_plans")
+}
+
+model CrmReceivable {
+  id          Int      @id @default(autoincrement())
+  no          String   @unique @db.VarChar(64)
+  planId      Int?     @map("plan_id")
+  customerId  Int      @map("customer_id")
+  contractId  Int      @map("contract_id")
+  ownerUserId Int      @map("owner_user_id")
+  returnTime  DateTime @map("return_time")
+  returnType  Int      @default(1) @map("return_type")
+  price       Int
+  auditStatus Int      @default(0) // 0=未提交, 10=审批中, 20=通过, 30=拒绝
+  remark      String?  @db.VarChar(500)
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([contractId])
+  @@index([customerId])
+  @@index([tenantId])
+  @@map("crm_receivables")
+}
+
+model CrmFollowUpRecord {
+  id            Int       @id @default(autoincrement())
+  bizType       Int       @map("biz_type") // 1=线索, 2=客户, 3=联系人, 4=商机, 5=合同
+  bizId         Int       @map("biz_id")
+  type          Int       @default(1) // 1=电话, 2=微信, 3=上门拜访
+  content       String    @db.Text
+  nextTime      DateTime? @map("next_time")
+  picUrls       Json?     @map("pic_urls")
+  fileUrls      Json?     @map("file_urls")
+  businessIds   Json?     @map("business_ids")
+  contactIds    Json?     @map("contact_ids")
+  creatorUserId Int       @map("creator_user_id")
+  tenantId      Int       @default(1) @map("tenant_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([bizType, bizId])
+  @@index([tenantId])
+  @@map("crm_follow_up_records")
+}
+
+// ================= V1 垂直行业模块 2：ERP 进销存管理 =================
+
+model ErpProductCategory {
+  id        Int          @id @default(autoincrement())
+  parentId  Int          @default(0) @map("parent_id")
+  name      String       @db.VarChar(100)
+  code      String       @db.VarChar(64)
+  sort      Int          @default(0)
+  status    CommonStatus @default(ENABLE)
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@index([parentId])
+  @@index([tenantId])
+  @@map("erp_product_categories")
+}
+
+model ErpProductUnit {
+  id        Int          @id @default(autoincrement())
+  name      String       @db.VarChar(64)
+  status    CommonStatus @default(ENABLE)
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("erp_product_units")
+}
+
+model ErpProduct {
+  id            Int          @id @default(autoincrement())
+  name          String       @db.VarChar(128)
+  barCode       String       @unique @map("bar_code") @db.VarChar(64)
+  categoryId    Int          @map("category_id")
+  unitId        Int          @map("unit_id")
+  status        CommonStatus @default(ENABLE)
+  standard      String?      @db.VarChar(128)
+  remark        String?      @db.VarChar(500)
+  expiryDay     Int?         @map("expiry_day")
+  weight        Float?
+  purchasePrice Int          @default(0) @map("purchase_price") // 分
+  salePrice     Int          @default(0) @map("sale_price") // 分
+  minPrice      Int          @default(0) @map("min_price") // 分
+  tenantId      Int          @default(1) @map("tenant_id")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  @@index([categoryId])
+  @@index([tenantId])
+  @@map("erp_products")
+}
+
+model ErpWarehouse {
+  id             Int          @id @default(autoincrement())
+  name           String       @db.VarChar(100)
+  address        String?      @db.VarChar(255)
+  sort           Int          @default(0)
+  remark         String?      @db.VarChar(500)
+  principal      String?      @db.VarChar(64)
+  warehousePrice Int          @default(0) @map("warehouse_price")
+  truckagePrice  Int          @default(0) @map("truckage_price")
+  status         CommonStatus @default(ENABLE)
+  defaultStatus  Boolean      @default(false) @map("default_status")
+  tenantId       Int          @default(1) @map("tenant_id")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("erp_warehouses")
+}
+
+model ErpSupplier {
+  id              Int          @id @default(autoincrement())
+  name            String       @db.VarChar(128)
+  contact         String?      @db.VarChar(64)
+  mobile          String?      @db.VarChar(32)
+  telephone       String?      @db.VarChar(32)
+  email           String?      @db.VarChar(128)
+  fax             String?      @db.VarChar(64)
+  remark          String?      @db.VarChar(500)
+  status          CommonStatus @default(ENABLE)
+  sort            Int          @default(0)
+  taxNo           String?      @map("tax_no") @db.VarChar(64)
+  taxPercent      Float?       @map("tax_percent")
+  bankName        String?      @map("bank_name") @db.VarChar(64)
+  bankAccount     String?      @map("bank_account") @db.VarChar(64)
+  bankAddress     String?      @map("bank_address") @db.VarChar(255)
+  tenantId        Int          @default(1) @map("tenant_id")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("erp_suppliers")
+}
+
+model ErpCustomer {
+  id          Int          @id @default(autoincrement())
+  name        String       @db.VarChar(128)
+  contact     String?      @db.VarChar(64)
+  mobile      String?      @db.VarChar(32)
+  telephone   String?      @db.VarChar(32)
+  email       String?      @db.VarChar(128)
+  fax         String?      @db.VarChar(64)
+  remark      String?      @db.VarChar(500)
+  status      CommonStatus @default(ENABLE)
+  sort        Int          @default(0)
+  taxNo       String?      @map("tax_no") @db.VarChar(64)
+  taxPercent  Float?       @map("tax_percent")
+  bankName    String?      @map("bank_name") @db.VarChar(64)
+  bankAccount String?      @map("bank_account") @db.VarChar(64)
+  bankAddress String?      @map("bank_address") @db.VarChar(255)
+  tenantId    Int          @default(1) @map("tenant_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("erp_customers")
+}
+
+model ErpAccount {
+  id            Int          @id @default(autoincrement())
+  name          String       @db.VarChar(100)
+  no            String?      @db.VarChar(64)
+  remark        String?      @db.VarChar(500)
+  status        CommonStatus @default(ENABLE)
+  sort          Int          @default(0)
+  defaultStatus Boolean      @default(false) @map("default_status")
+  tenantId      Int          @default(1) @map("tenant_id")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("erp_accounts")
+}
+
+model ErpStock {
+  id          Int      @id @default(autoincrement())
+  productId   Int      @map("product_id")
+  warehouseId Int      @map("warehouse_id")
+  count       Int      @default(0)
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([productId, warehouseId])
+  @@index([warehouseId])
+  @@index([tenantId])
+  @@map("erp_stocks")
+}
+
+model ErpStockRecord {
+  id          Int      @id @default(autoincrement())
+  productId   Int      @map("product_id")
+  warehouseId Int      @map("warehouse_id")
+  count       Int      // 变动数量（正入负出）
+  totalCount  Int      @map("total_count") // 变动后库存
+  bizType     String   @map("biz_type") @db.VarChar(32)
+  bizId       Int      @map("biz_id")
+  bizNo       String   @map("biz_no") @db.VarChar(64)
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([productId, warehouseId])
+  @@index([tenantId])
+  @@map("erp_stock_records")
+}
+
+model ErpTradeOrder {
+  id          Int      @id @default(autoincrement())
+  no          String   @unique @db.VarChar(64)
+  type        String   @db.VarChar(32) // PURCHASE_ORDER | PURCHASE_IN | PURCHASE_RETURN | SALE_ORDER | SALE_OUT | SALE_RETURN | STOCK_IN | STOCK_OUT | STOCK_MOVE | STOCK_CHECK
+  status      Int      @default(10) // 10=未审核, 20=已审核
+  partnerId   Int?     @map("partner_id") // 供应商或客户 ID
+  accountId   Int?     @map("account_id")
+  orderTime   DateTime @map("order_time")
+  totalCount  Int      @default(0) @map("total_count")
+  totalPrice  Int      @default(0) @map("total_price")
+  otherPrice  Int      @default(0) @map("other_price")
+  items       Json     // [{ productId, warehouseId, toWarehouseId?, count, productPrice, totalPrice, remark? }]
+  remark      String?  @db.VarChar(500)
+  creatorId   Int      @map("creator_id")
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([type, status])
+  @@index([tenantId])
+  @@map("erp_trade_orders")
+}
+
+model ErpFinanceOrder {
+  id          Int      @id @default(autoincrement())
+  no          String   @unique @db.VarChar(64)
+  type        String   @db.VarChar(20) // RECEIPT | PAYMENT
+  status      Int      @default(10) // 10=未审核, 20=已审核
+  partnerId   Int      @map("partner_id") // 客户或供应商 ID
+  accountId   Int      @map("account_id")
+  financeTime DateTime @map("finance_time")
+  totalPrice  Int      @default(0) @map("total_price")
+  items       Json     // [{ bizId?, bizNo?, price, remark? }]
+  remark      String?  @db.VarChar(500)
+  creatorId   Int      @map("creator_id")
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([type, status])
+  @@index([tenantId])
+  @@map("erp_finance_orders")
+}
+
 
 
 

@@ -27,6 +27,32 @@ import { AppTradeOrderService } from './trade/app-trade-order.service';
 import { AppTradeOrderController } from './trade/app-trade-order.controller';
 import { MallStatisticsService } from './statistics/mall-statistics.service';
 import { MallStatisticsController } from './statistics/mall-statistics.controller';
+import { MallSeckillService } from './marketing/seckill.service';
+import {
+  AppSeckillController,
+  MallSeckillActivityController,
+  MallSeckillConfigController,
+} from './marketing/seckill.controller';
+import { MallGroupBargainService } from './marketing/group-bargain.service';
+import {
+  AppBargainController,
+  AppCombinationController,
+  MallBargainController,
+  MallCombinationController,
+} from './marketing/group-bargain.controller';
+import { MallPromoDiyService } from './marketing/promo-diy.service';
+import {
+  AppDiyController,
+  AppPromoActivityController,
+  MallDiyPageController,
+  MallDiyTemplateController,
+  MallPromoActivityController,
+} from './marketing/promo-diy.controller';
+import { MallBrokerageService } from './brokerage/brokerage.service';
+import {
+  AppBrokerageController,
+  MallBrokerageController,
+} from './brokerage/brokerage.controller';
 import { PayModule } from '../pay/pay.module';
 import { MemberModule } from '../member/member.module';
 
@@ -47,6 +73,20 @@ import { MemberModule } from '../member/member.module';
     AppCartController,
     AppTradeOrderController,
     MallStatisticsController,
+    MallSeckillConfigController,
+    MallSeckillActivityController,
+    AppSeckillController,
+    MallCombinationController,
+    AppCombinationController,
+    MallBargainController,
+    AppBargainController,
+    MallPromoActivityController,
+    AppPromoActivityController,
+    MallDiyTemplateController,
+    MallDiyPageController,
+    AppDiyController,
+    MallBrokerageController,
+    AppBrokerageController,
   ],
   providers: [
     CategoryService,
@@ -61,6 +101,10 @@ import { MemberModule } from '../member/member.module';
     CartService,
     AppTradeOrderService,
     MallStatisticsService,
+    MallSeckillService,
+    MallGroupBargainService,
+    MallPromoDiyService,
+    MallBrokerageService,
   ],
   exports: [
     CategoryService,
@@ -75,6 +119,10 @@ import { MemberModule } from '../member/member.module';
     CartService,
     AppTradeOrderService,
     MallStatisticsService,
+    MallSeckillService,
+    MallGroupBargainService,
+    MallPromoDiyService,
+    MallBrokerageService,
   ],
 })
 export class MallModule {}

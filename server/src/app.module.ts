@@ -14,6 +14,10 @@ import { MemberModule } from './modules/member/member.module';
 import { CmsModule } from './modules/cms/cms.module';
 import { MpModule } from './modules/mp/mp.module';
 import { BpmModule } from './modules/bpm/bpm.module';
+import { ReportModule } from './modules/report/report.module';
+import { AiModule } from './modules/ai/ai.module';
+import { CrmModule } from './modules/crm/crm.module';
+import { ErpModule } from './modules/erp/erp.module';
 import { HealthRdModule } from './modules/health-rd/health-rd.module';
 import { JwtAuthGuard } from './shared/guards/jwt-auth.guard';
 import { ApiAccessLogInterceptor } from './shared/interceptors/api-access-log.interceptor';
@@ -73,6 +77,10 @@ import { AppService } from './app.service';
     CmsModule,
     MpModule,
     BpmModule,
+    ReportModule,
+    AiModule,
+    CrmModule,
+    ErpModule,
     HealthRdModule,
   ],
   controllers: [AppController],
