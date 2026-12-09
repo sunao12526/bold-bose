@@ -18,6 +18,14 @@ import { ReportModule } from './modules/report/report.module';
 import { AiModule } from './modules/ai/ai.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { ErpModule } from './modules/erp/erp.module';
+import { IotModule } from './modules/iot/iot.module';
+import { ImModule } from './modules/im/im.module';
+import { WmsModule } from './modules/wms/wms.module';
+import { MesModule } from './modules/mes/mes.module';
+import { HrmModule } from './modules/hrm/hrm.module';
+import { FmsModule } from './modules/fms/fms.module';
+import { OaModule } from './modules/oa/oa.module';
+import { PmsModule } from './modules/pms/pms.module';
 import { HealthRdModule } from './modules/health-rd/health-rd.module';
 import { JwtAuthGuard } from './shared/guards/jwt-auth.guard';
 import { ApiAccessLogInterceptor } from './shared/interceptors/api-access-log.interceptor';
@@ -81,6 +89,14 @@ import { AppService } from './app.service';
     AiModule,
     CrmModule,
     ErpModule,
+    IotModule,
+    ImModule,
+    WmsModule,
+    MesModule,
+    HrmModule,
+    FmsModule,
+    OaModule,
+    PmsModule,
     HealthRdModule,
   ],
   controllers: [AppController],

@@ -3050,6 +3050,1192 @@ model ErpFinanceOrder {
   @@map("erp_finance_orders")
 }
 
+// ================= V2 垂直行业模块 3：IoT 物联网平台 =================
+
+model IotProductCategory {
+  id          Int          @id @default(autoincrement())
+  name        String       @db.VarChar(100)
+  sort        Int          @default(0)
+  status      CommonStatus @default(ENABLE)
+  description String?      @db.VarChar(500)
+  tenantId    Int          @default(1) @map("tenant_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("iot_product_categories")
+}
+
+model IotProduct {
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(128)
+  productKey   String   @unique @map("product_key") @db.VarChar(64)
+  categoryId   Int      @map("category_id")
+  deviceType   Int      @default(0) @map("device_type") // 0=直连设备, 1=网关设备, 2=网关子设备
+  netType      Int      @default(0) @map("net_type")    // 0=WiFi, 1=蜂窝, 2=以太网
+  protocolType String   @default("MQTT") @map("protocol_type") @db.VarChar(32)
+  status       Int      @default(0) // 0=开发中, 1=已发布
+  picUrl       String?  @map("pic_url") @db.VarChar(500)
+  description  String?  @db.VarChar(500)
+  tenantId     Int      @default(1) @map("tenant_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([categoryId])
+  @@index([tenantId])
+  @@map("iot_products")
+}
+
+model IotThingModel {
+  id          Int      @id @default(autoincrement())
+  productId   Int      @map("product_id")
+  productKey  String   @map("product_key") @db.VarChar(64)
+  identifier  String   @db.VarChar(64)
+  name        String   @db.VarChar(100)
+  type        Int      @default(1) // 1=属性, 2=服务, 3=事件
+  dataType    String   @default("int") @map("data_type") @db.VarChar(32)
+  property    Json?    // { min, max, unit, accessMode }
+  description String?  @db.VarChar(500)
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([productId, identifier])
+  @@index([tenantId])
+  @@map("iot_thing_models")
+}
+
+model IotDeviceGroup {
+  id          Int          @id @default(autoincrement())
+  name        String       @db.VarChar(100)
+  status      CommonStatus @default(ENABLE)
+  description String?      @db.VarChar(500)
+  tenantId    Int          @default(1) @map("tenant_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("iot_device_groups")
+}
+
+model IotDevice {
+  id           Int       @id @default(autoincrement())
+  deviceName   String    @map("device_name") @db.VarChar(100)
+  nickname     String?   @db.VarChar(100)
+  productId    Int       @map("product_id")
+  productKey   String    @map("product_key") @db.VarChar(64)
+  deviceSecret String    @map("device_secret") @db.VarChar(128)
+  groupId      Int?      @map("group_id")
+  state        Int       @default(0) // 0=未激活, 1=在线, 2=离线
+  onlineTime   DateTime? @map("online_time")
+  offlineTime  DateTime? @map("offline_time")
+  firmwareId   Int?      @map("firmware_id")
+  shadow       Json?     // 设备最新属性影子 JSON
+  latitude     Float?
+  longitude    Float?
+  tenantId     Int       @default(1) @map("tenant_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@unique([productKey, deviceName])
+  @@index([productId])
+  @@index([tenantId])
+  @@map("iot_devices")
+}
+
+model IotDeviceMessage {
+  id         Int      @id @default(autoincrement())
+  deviceId   Int      @map("device_id")
+  productKey String   @map("product_key") @db.VarChar(64)
+  deviceName String   @map("device_name") @db.VarChar(100)
+  type       String   @db.VarChar(20) // property | event | service
+  method     String   @db.VarChar(100)
+  upstream   Boolean  @default(true)
+  params     Json?
+  reply      Json?
+  tenantId   Int      @default(1) @map("tenant_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([deviceId])
+  @@index([tenantId])
+  @@map("iot_device_messages")
+}
+
+model IotAlertConfig {
+  id         Int          @id @default(autoincrement())
+  name       String       @db.VarChar(128)
+  productId  Int          @map("product_id")
+  identifier String       @db.VarChar(64)
+  operator   String       @db.VarChar(16) // > | >= | < | <= | == | !=
+  threshold  String       @db.VarChar(128)
+  level      Int          @default(2) // 1=提示, 2=告警, 3=严重
+  status     CommonStatus @default(ENABLE)
+  remark     String?      @db.VarChar(500)
+  tenantId   Int          @default(1) @map("tenant_id")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  @@index([productId, status])
+  @@index([tenantId])
+  @@map("iot_alert_configs")
+}
+
+model IotAlertRecord {
+  id            Int       @id @default(autoincrement())
+  configId      Int       @map("config_id")
+  configName    String    @map("config_name") @db.VarChar(128)
+  level         Int       @default(2)
+  productId     Int       @map("product_id")
+  deviceId      Int       @map("device_id")
+  deviceName    String    @map("device_name") @db.VarChar(100)
+  identifier    String    @db.VarChar(64)
+  actualValue   String    @map("actual_value") @db.VarChar(255)
+  processStatus Boolean   @default(false) @map("process_status")
+  processRemark String?   @map("process_remark") @db.VarChar(500)
+  processTime   DateTime? @map("process_time")
+  tenantId      Int       @default(1) @map("tenant_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([deviceId, processStatus])
+  @@index([tenantId])
+  @@map("iot_alert_records")
+}
+
+model IotOtaFirmware {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(128)
+  productId   Int      @map("product_id")
+  version     String   @db.VarChar(64)
+  fileUrl     String   @map("file_url") @db.VarChar(500)
+  fileSize    Int      @default(0) @map("file_size")
+  signMethod  String   @default("MD5") @map("sign_method") @db.VarChar(32)
+  signCode    String?  @map("sign_code") @db.VarChar(128)
+  description String?  @db.VarChar(500)
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([productId])
+  @@index([tenantId])
+  @@map("iot_ota_firmwares")
+}
+
+model IotOtaTask {
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(128)
+  firmwareId   Int      @map("firmware_id")
+  productId    Int      @map("product_id")
+  deviceScope  Int      @default(1) @map("device_scope") // 1=全部设备, 2=指定设备
+  deviceIds    Json?    @map("device_ids")
+  status       Int      @default(10) // 10=进行中, 20=已结束, 30=已取消
+  totalCount   Int      @default(0) @map("total_count")
+  successCount Int      @default(0) @map("success_count")
+  tenantId     Int      @default(1) @map("tenant_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([firmwareId])
+  @@index([tenantId])
+  @@map("iot_ota_tasks")
+}
+
+// ================= V2 垂直行业模块 4：IM 即时通讯 =================
+
+model ImFriend {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  friendUserId Int      @map("friend_user_id")
+  remark       String?  @db.VarChar(100)
+  pinned       Boolean  @default(false)
+  muted        Boolean  @default(false)
+  blocked      Boolean  @default(false)
+  tenantId     Int      @default(1) @map("tenant_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, friendUserId])
+  @@index([tenantId])
+  @@map("im_friends")
+}
+
+model ImFriendRequest {
+  id         Int       @id @default(autoincrement())
+  fromUserId Int       @map("from_user_id")
+  toUserId   Int       @map("to_user_id")
+  message    String?   @db.VarChar(255)
+  status     Int       @default(0) // 0=待处理, 1=已同意, 2=已拒绝
+  handleTime DateTime? @map("handle_time")
+  tenantId   Int       @default(1) @map("tenant_id")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([toUserId, status])
+  @@index([tenantId])
+  @@map("im_friend_requests")
+}
+
+model ImGroup {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(100)
+  avatar      String?  @db.VarChar(500)
+  ownerUserId Int      @map("owner_user_id")
+  notice      String?  @db.VarChar(500)
+  maxMembers  Int      @default(200) @map("max_members")
+  mutedAll    Boolean  @default(false) @map("muted_all")
+  status      Int      @default(1) // 1=正常, 0=已解散
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([ownerUserId])
+  @@index([tenantId])
+  @@map("im_groups")
+}
+
+model ImGroupMember {
+  id        Int       @id @default(autoincrement())
+  groupId   Int       @map("group_id")
+  userId    Int       @map("user_id")
+  role      Int       @default(0) // 0=普通成员, 1=管理员, 2=群主
+  nickname  String?   @db.VarChar(64)
+  muted     Boolean   @default(false)
+  muteUntil DateTime? @map("mute_until")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@map("im_group_members")
+}
+
+model ImPrivateMessage {
+  id          Int       @id @default(autoincrement())
+  fromUserId  Int       @map("from_user_id")
+  toUserId    Int       @map("to_user_id")
+  msgType     Int       @default(1) @map("msg_type") // 1=文本, 2=图片, 3=文件, 4=语音
+  content     String    @db.Text
+  extra       Json?
+  recalled    Boolean   @default(false)
+  recalledAt  DateTime? @map("recalled_at")
+  tenantId    Int       @default(1) @map("tenant_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([fromUserId, toUserId])
+  @@index([tenantId])
+  @@map("im_private_messages")
+}
+
+model ImGroupMessage {
+  id         Int       @id @default(autoincrement())
+  groupId    Int       @map("group_id")
+  fromUserId Int       @map("from_user_id")
+  msgType    Int       @default(1) @map("msg_type")
+  content    String    @db.Text
+  extra      Json?
+  recalled   Boolean   @default(false)
+  recalledAt DateTime? @map("recalled_at")
+  tenantId   Int       @default(1) @map("tenant_id")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([groupId])
+  @@index([tenantId])
+  @@map("im_group_messages")
+}
+
+model ImConversationRead {
+  id               Int      @id @default(autoincrement())
+  userId           Int      @map("user_id")
+  conversationType Int      @map("conversation_type") // 1=单聊, 2=群聊
+  targetId         Int      @map("target_id")
+  lastReadMsgId    Int      @default(0) @map("last_read_msg_id")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, conversationType, targetId])
+  @@map("im_conversation_reads")
+}
+
+model ImSensitiveWord {
+  id        Int          @id @default(autoincrement())
+  word      String       @unique @db.VarChar(100)
+  replaceTo String       @default("***") @map("replace_to") @db.VarChar(32)
+  status    CommonStatus @default(ENABLE)
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  @@index([tenantId])
+  @@map("im_sensitive_words")
+}
+
+// ================= V3 垂直行业模块 5：WMS 仓储物流管理系统 =================
+
+model WmsWarehouse {
+  id            Int          @id @default(autoincrement())
+  warehouseCode String       @unique @map("warehouse_code") @db.VarChar(64)
+  warehouseName String       @map("warehouse_name") @db.VarChar(100)
+  remark        String?      @db.VarChar(500)
+  status        CommonStatus @default(ENABLE)
+  tenantId      Int          @default(1) @map("tenant_id")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("wms_warehouses")
+}
+
+model WmsMerchant {
+  id           Int          @id @default(autoincrement())
+  merchantCode String       @unique @map("merchant_code") @db.VarChar(64)
+  merchantName String       @map("merchant_name") @db.VarChar(128)
+  merchantType Int          @default(1) @map("merchant_type") // 1=供应商, 2=客户, 3=承运商
+  contactName  String?      @map("contact_name") @db.VarChar(64)
+  mobile       String?      @db.VarChar(32)
+  address      String?      @db.VarChar(255)
+  status       CommonStatus @default(ENABLE)
+  tenantId     Int          @default(1) @map("tenant_id")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("wms_merchants")
+}
+
+model WmsItemCategory {
+  id        Int          @id @default(autoincrement())
+  parentId  Int          @default(0) @map("parent_id")
+  name      String       @db.VarChar(100)
+  sort      Int          @default(0)
+  status    CommonStatus @default(ENABLE)
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@index([parentId])
+  @@index([tenantId])
+  @@map("wms_item_categories")
+}
+
+model WmsItem {
+  id          Int          @id @default(autoincrement())
+  itemCode    String       @unique @map("item_code") @db.VarChar(64)
+  itemName    String       @map("item_name") @db.VarChar(128)
+  categoryId  Int?         @map("category_id")
+  unit        String       @default("件") @db.VarChar(32)
+  skuCode     String?      @map("sku_code") @db.VarChar(64)
+  spec        String?      @db.VarChar(128)
+  remark      String?      @db.VarChar(500)
+  status      CommonStatus @default(ENABLE)
+  tenantId    Int          @default(1) @map("tenant_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([categoryId])
+  @@index([tenantId])
+  @@map("wms_items")
+}
+
+model WmsInventory {
+  id          Int      @id @default(autoincrement())
+  warehouseId Int      @map("warehouse_id")
+  itemId      Int      @map("item_id")
+  skuCode     String   @default("") @map("sku_code") @db.VarChar(64)
+  quantity    Int      @default(0)
+  remark      String?  @db.VarChar(500)
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([warehouseId, itemId, skuCode])
+  @@index([tenantId])
+  @@map("wms_inventories")
+}
+
+model WmsInventoryHistory {
+  id          Int      @id @default(autoincrement())
+  orderId     Int      @map("order_id")
+  orderNo     String   @map("order_no") @db.VarChar(64)
+  orderType   String   @map("order_type") @db.VarChar(20) // RECEIPT | SHIPMENT | MOVEMENT | CHECK
+  warehouseId Int      @map("warehouse_id")
+  itemId      Int      @map("item_id")
+  skuCode     String   @default("") @map("sku_code") @db.VarChar(64)
+  deltaQty    Int      @map("delta_qty")
+  afterQty    Int      @map("after_qty")
+  remark      String?  @db.VarChar(500)
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@index([warehouseId, itemId])
+  @@index([tenantId])
+  @@map("wms_inventory_histories")
+}
+
+model WmsOrder {
+  id            Int      @id @default(autoincrement())
+  orderNo       String   @unique @map("order_no") @db.VarChar(64)
+  orderType     String   @map("order_type") @db.VarChar(20) // RECEIPT | SHIPMENT | MOVEMENT | CHECK
+  bizType       Int      @default(1) @map("biz_type")
+  merchantId    Int?     @map("merchant_id")
+  warehouseId   Int      @map("warehouse_id")
+  toWarehouseId Int?     @map("to_warehouse_id")
+  status        Int      @default(0) // 0=待执行, 1=已完成, -1=作废
+  totalQty      Int      @default(0) @map("total_qty")
+  totalAmount   Int      @default(0) @map("total_amount")
+  details       Json     // [{ itemId, skuCode?, quantity, targetQuantity?, amount?, remark? }]
+  remark        String?  @db.VarChar(500)
+  creatorId     Int      @map("creator_id")
+  tenantId      Int      @default(1) @map("tenant_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([orderType, status])
+  @@index([tenantId])
+  @@map("wms_orders")
+}
+
+// ================= V3 垂直行业模块 6：MES 制造执行系统 =================
+
+model MesWorkshop {
+  id        Int          @id @default(autoincrement())
+  code      String       @unique @db.VarChar(64)
+  name      String       @db.VarChar(100)
+  area      Float?
+  chargeBy  String?      @map("charge_by") @db.VarChar(64)
+  status    CommonStatus @default(ENABLE)
+  remark    String?      @db.VarChar(500)
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("mes_workshops")
+}
+
+model MesWorkstation {
+  id         Int          @id @default(autoincrement())
+  code       String       @unique @db.VarChar(64)
+  name       String       @db.VarChar(100)
+  workshopId Int          @map("workshop_id")
+  process    String?      @db.VarChar(100)
+  status     CommonStatus @default(ENABLE)
+  remark     String?      @db.VarChar(500)
+  tenantId   Int          @default(1) @map("tenant_id")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  @@index([workshopId])
+  @@index([tenantId])
+  @@map("mes_workstations")
+}
+
+model MesItem {
+  id        Int          @id @default(autoincrement())
+  code      String       @unique @db.VarChar(64)
+  name      String       @db.VarChar(128)
+  spec      String?      @db.VarChar(128)
+  unit      String       @default("件") @db.VarChar(32)
+  itemOrProd String      @default("ITEM") @map("item_or_prod") @db.VarChar(16) // ITEM=物料 | PRODUCT=产品
+  status    CommonStatus @default(ENABLE)
+  remark    String?      @db.VarChar(500)
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("mes_items")
+}
+
+model MesProductBom {
+  id             Int      @id @default(autoincrement())
+  productItemId  Int      @map("product_item_id")
+  materialItemId Int      @map("material_item_id")
+  quantity       Float    @default(1)
+  unit           String   @default("件") @db.VarChar(32)
+  remark         String?  @db.VarChar(500)
+  tenantId       Int      @default(1) @map("tenant_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([productItemId, materialItemId])
+  @@index([tenantId])
+  @@map("mes_product_boms")
+}
+
+model MesMachinery {
+  id         Int      @id @default(autoincrement())
+  code       String   @unique @db.VarChar(64)
+  name       String   @db.VarChar(100)
+  brand      String?  @db.VarChar(64)
+  spec       String?  @db.VarChar(128)
+  workshopId Int?     @map("workshop_id")
+  status     Int      @default(1) // 1=运行中/空闲, 2=停机, 3=维修中
+  remark     String?  @db.VarChar(500)
+  tenantId   Int      @default(1) @map("tenant_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([workshopId])
+  @@index([tenantId])
+  @@map("mes_machineries")
+}
+
+model MesWorkOrder {
+  id                Int       @id @default(autoincrement())
+  code              String    @unique @db.VarChar(64)
+  name              String    @db.VarChar(128)
+  productItemId     Int       @map("product_item_id")
+  workshopId        Int?      @map("workshop_id")
+  quantity          Int       @default(1)
+  producedQuantity  Int       @default(0) @map("produced_quantity")
+  qualifiedQuantity Int       @default(0) @map("qualified_quantity")
+  defectQuantity    Int       @default(0) @map("defect_quantity")
+  requestDate       DateTime? @map("request_date")
+  status            Int       @default(10) // 10=草稿, 20=已确认生产中, 30=已完成, 40=已取消
+  remark            String?   @db.VarChar(500)
+  creatorId         Int       @map("creator_id")
+  tenantId          Int       @default(1) @map("tenant_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([tenantId])
+  @@map("mes_work_orders")
+}
+
+model MesFeedback {
+  id            Int      @id @default(autoincrement())
+  workOrderId   Int      @map("work_order_id")
+  workstationId Int?     @map("workstation_id")
+  userId        Int      @map("user_id")
+  quantity      Int
+  qualifiedQty  Int      @map("qualified_qty")
+  defectQty     Int      @default(0) @map("defect_qty")
+  status        Int      @default(10) // 10=待审批, 20=已审批入账
+  remark        String?  @db.VarChar(500)
+  tenantId      Int      @default(1) @map("tenant_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([workOrderId])
+  @@index([tenantId])
+  @@map("mes_feedbacks")
+}
+
+model MesQcRecord {
+  id           Int      @id @default(autoincrement())
+  code         String   @unique @db.VarChar(64)
+  qcType       String   @map("qc_type") @db.VarChar(16) // IQC | IPQC | OQC
+  workOrderId  Int?     @map("work_order_id")
+  itemId       Int      @map("item_id")
+  checkQty     Int      @map("check_qty")
+  qualifiedQty Int      @map("qualified_qty")
+  defectQty    Int      @map("defect_qty")
+  passRate     Float    @default(1) @map("pass_rate")
+  result       Int      @default(1) // 1=合格, 2=不合格
+  inspectorId  Int      @map("inspector_id")
+  remark       String?  @db.VarChar(500)
+  tenantId     Int      @default(1) @map("tenant_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([workOrderId])
+  @@index([tenantId])
+  @@map("mes_qc_records")
+}
+
+model MesAndonRecord {
+  id            Int       @id @default(autoincrement())
+  workstationId Int       @map("workstation_id")
+  workOrderId   Int?      @map("work_order_id")
+  reason        String    @db.VarChar(255)
+  level         Int       @default(2) // 1=普通, 2=紧急, 3=停线
+  status        Int       @default(0) // 0=待响应, 1=已处理
+  reporterId    Int       @map("reporter_id")
+  handlerId     Int?      @map("handler_id")
+  handleRemark  String?   @map("handle_remark") @db.VarChar(500)
+  handleTime    DateTime? @map("handle_time")
+  tenantId      Int       @default(1) @map("tenant_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([status])
+  @@index([tenantId])
+  @@map("mes_andon_records")
+}
+
+model MesDvRepair {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique @db.VarChar(64)
+  machineryId Int       @map("machinery_id")
+  faultDesc   String    @map("fault_desc") @db.Text
+  status      Int       @default(10) // 10=报修待修, 20=维修完成
+  reporterId  Int       @map("reporter_id")
+  finishTime  DateTime? @map("finish_time")
+  result      String?   @db.VarChar(500)
+  tenantId    Int       @default(1) @map("tenant_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([machineryId])
+  @@index([tenantId])
+  @@map("mes_dv_repairs")
+}
+
+// ================= V4 垂直行业模块 7：HRM 人力资源管理 =================
+
+model HrmEmployee {
+  id         Int       @id @default(autoincrement())
+  jobNumber  String    @unique @map("job_number") @db.VarChar(64)
+  name       String    @db.VarChar(64)
+  mobile     String    @db.VarChar(32)
+  email      String?   @db.VarChar(128)
+  deptId     Int?      @map("dept_id")
+  post       String?   @db.VarChar(64)
+  workStatus Int       @default(2) @map("work_status") // 1=正式, 2=试用期, 3=已离职
+  entryDate  DateTime  @map("entry_date")
+  regularDate DateTime? @map("regular_date")
+  quitDate   DateTime? @map("quit_date")
+  quitReason String?   @map("quit_reason") @db.VarChar(255)
+  baseSalary Int       @default(0) @map("base_salary") // 基本工资（分）
+  schemeId   Int?      @map("scheme_id") // 关联社保方案 ID
+  userId     Int?      @map("user_id")
+  tenantId   Int       @default(1) @map("tenant_id")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@index([deptId, workStatus])
+  @@index([tenantId])
+  @@map("hrm_employees")
+}
+
+model HrmEmployeeContract {
+  id         Int       @id @default(autoincrement())
+  employeeId Int       @map("employee_id")
+  contractNo String    @unique @map("contract_no") @db.VarChar(64)
+  type       Int       @default(1) // 1=固定期限, 2=无固定期限, 3=实习协议
+  startDate  DateTime  @map("start_date")
+  endDate    DateTime? @map("end_date")
+  status     Int       @default(1) // 1=生效中, 2=已终止
+  remark     String?   @db.VarChar(500)
+  tenantId   Int       @default(1) @map("tenant_id")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@index([employeeId])
+  @@index([tenantId])
+  @@map("hrm_employee_contracts")
+}
+
+model HrmAttendanceClock {
+  id         Int       @id @default(autoincrement())
+  employeeId Int       @map("employee_id")
+  clockDate  String    @map("clock_date") @db.VarChar(16) // YYYY-MM-DD
+  clockInAt  DateTime? @map("clock_in_at")
+  clockOutAt DateTime? @map("clock_out_at")
+  status     Int       @default(1) // 1=正常, 2=迟到/早退, 3=缺卡
+  location   String?   @db.VarChar(255)
+  tenantId   Int       @default(1) @map("tenant_id")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@unique([employeeId, clockDate])
+  @@index([tenantId])
+  @@map("hrm_attendance_clocks")
+}
+
+model HrmAttendanceLeave {
+  id         Int      @id @default(autoincrement())
+  employeeId Int      @map("employee_id")
+  leaveType  Int      @map("leave_type") // 1=年假, 2=事假, 3=病假, 4=调休
+  startTime  DateTime @map("start_time")
+  endTime    DateTime @map("end_time")
+  days       Float
+  reason     String   @db.VarChar(500)
+  status     Int      @default(10) // 10=待审批, 20=已同意, 30=已拒绝
+  auditTime  DateTime? @map("audit_time")
+  tenantId   Int      @default(1) @map("tenant_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([employeeId, status])
+  @@index([tenantId])
+  @@map("hrm_attendance_leaves")
+}
+
+model HrmInsuranceScheme {
+  id           Int          @id @default(autoincrement())
+  name         String       @db.VarChar(100)
+  city         String?      @db.VarChar(64)
+  minBase      Int          @default(400000) @map("min_base") // 下限（分）
+  maxBase      Int          @default(3000000) @map("max_base") // 上限（分）
+  personalRate Float        @default(0.105) @map("personal_rate") // 个人缴纳比例
+  companyRate  Float        @default(0.28) @map("company_rate")   // 公司缴纳比例
+  status       CommonStatus @default(ENABLE)
+  tenantId     Int          @default(1) @map("tenant_id")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("hrm_insurance_schemes")
+}
+
+model HrmPayrollRecord {
+  id                Int       @id @default(autoincrement())
+  employeeId        Int       @map("employee_id")
+  month             String    @db.VarChar(16) // YYYY-MM
+  baseSalary        Int       @map("base_salary")
+  bonus             Int       @default(0)
+  allowance         Int       @default(0)
+  personalInsurance Int       @default(0) @map("personal_insurance")
+  companyInsurance  Int       @default(0) @map("company_insurance")
+  incomeTax         Int       @default(0) @map("income_tax")
+  actualPay         Int       @map("actual_pay") // 实发工资（分）
+  status            Int       @default(0) // 0=待发放, 1=已发放
+  payTime           DateTime? @map("pay_time")
+  tenantId          Int       @default(1) @map("tenant_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@unique([employeeId, month])
+  @@index([month])
+  @@index([tenantId])
+  @@map("hrm_payroll_records")
+}
+
+model HrmPerformanceAssessment {
+  id         Int       @id @default(autoincrement())
+  employeeId Int       @map("employee_id")
+  period     String    @db.VarChar(32) // 如 2026-Q4
+  score      Float?
+  grade      String?   @db.VarChar(8) // S | A | B | C | D
+  comment    String?   @db.VarChar(500)
+  status     Int       @default(0) // 0=评估中, 1=已完成
+  evalTime   DateTime? @map("eval_time")
+  tenantId   Int       @default(1) @map("tenant_id")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@index([employeeId])
+  @@index([tenantId])
+  @@map("hrm_performance_assessments")
+}
+
+// ================= V4 垂直行业模块 8：FMS 财务会计凭证核算 =================
+
+model FmsAccountSet {
+  id            Int          @id @default(autoincrement())
+  name          String       @db.VarChar(100)
+  companyName   String       @map("company_name") @db.VarChar(128)
+  startPeriod   String       @map("start_period") @db.VarChar(16) // YYYY-MM
+  currentPeriod String       @map("current_period") @db.VarChar(16) // YYYY-MM
+  baseCurrency  String       @default("CNY") @map("base_currency") @db.VarChar(16)
+  status        CommonStatus @default(ENABLE)
+  tenantId      Int          @default(1) @map("tenant_id")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("fms_account_sets")
+}
+
+model FmsCurrency {
+  id           Int      @id @default(autoincrement())
+  accountSetId Int      @map("account_set_id")
+  code         String   @db.VarChar(16)
+  name         String   @db.VarChar(64)
+  exchangeRate Float    @default(1) @map("exchange_rate")
+  isBase       Boolean  @default(false) @map("is_base")
+  tenantId     Int      @default(1) @map("tenant_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([accountSetId, code])
+  @@index([tenantId])
+  @@map("fms_currencies")
+}
+
+model FmsSubject {
+  id             Int          @id @default(autoincrement())
+  accountSetId   Int          @map("account_set_id")
+  code           String       @db.VarChar(32)
+  name           String       @db.VarChar(100)
+  category       Int          @default(1) // 1=资产, 2=负债, 3=权益, 4=成本, 5=损益
+  balanceDir     Int          @default(1) @map("balance_dir") // 1=借方余额, -1=贷方余额
+  initialBalance Int          @default(0) @map("initial_balance") // 期初余额（分）
+  parentId       Int          @default(0) @map("parent_id")
+  status         CommonStatus @default(ENABLE)
+  tenantId       Int          @default(1) @map("tenant_id")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@unique([accountSetId, code])
+  @@index([tenantId])
+  @@map("fms_subjects")
+}
+
+model FmsVoucherWord {
+  id           Int      @id @default(autoincrement())
+  accountSetId Int      @map("account_set_id")
+  word         String   @db.VarChar(16) // 如 记、收、付、转
+  title        String   @db.VarChar(64)
+  isDefault    Boolean  @default(false) @map("is_default")
+  tenantId     Int      @default(1) @map("tenant_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([accountSetId])
+  @@index([tenantId])
+  @@map("fms_voucher_words")
+}
+
+model FmsVoucher {
+  id           Int               @id @default(autoincrement())
+  accountSetId Int               @map("account_set_id")
+  period       String            @db.VarChar(16) // YYYY-MM
+  voucherWord  String            @default("记") @map("voucher_word") @db.VarChar(16)
+  voucherNo    Int               @map("voucher_no")
+  voucherDate  DateTime          @map("voucher_date")
+  attachments  Int               @default(0)
+  totalDebit   Int               @map("total_debit") // 借方总额（分）
+  totalCredit  Int               @map("total_credit") // 贷方总额（分）
+  status       Int               @default(10) // 10=草稿, 20=已审核, 30=已过账
+  creatorId    Int               @map("creator_id")
+  auditorId    Int?              @map("auditor_id")
+  posterId     Int?              @map("poster_id")
+  remark       String?           @db.VarChar(500)
+  tenantId     Int               @default(1) @map("tenant_id")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  entries      FmsVoucherEntry[]
+
+  @@index([accountSetId, period, status])
+  @@index([tenantId])
+  @@map("fms_vouchers")
+}
+
+model FmsVoucherEntry {
+  id        Int        @id @default(autoincrement())
+  voucherId Int        @map("voucher_id")
+  digest    String     @db.VarChar(255)
+  subjectId Int        @map("subject_id")
+  debit     Int        @default(0) // 借方金额（分）
+  credit    Int        @default(0) // 贷方金额（分）
+  currency  String     @default("CNY") @db.VarChar(16)
+  tenantId  Int        @default(1) @map("tenant_id")
+
+  voucher   FmsVoucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+
+  @@index([voucherId])
+  @@index([subjectId])
+  @@map("fms_voucher_entries")
+}
+
+model FmsClosingPeriod {
+  id           Int      @id @default(autoincrement())
+  accountSetId Int      @map("account_set_id")
+  period       String   @db.VarChar(16) // YYYY-MM
+  closed       Boolean  @default(true)
+  closedBy     Int      @map("closed_by")
+  closedAt     DateTime @default(now()) @map("closed_at")
+  tenantId     Int      @default(1) @map("tenant_id")
+
+  @@unique([accountSetId, period])
+  @@index([tenantId])
+  @@map("fms_closing_periods")
+}
+
+// ================= V5 垂直行业模块 9：OA 企业协同办公 =================
+
+model OaAnnouncement {
+  id        Int       @id @default(autoincrement())
+  title     String    @db.VarChar(200)
+  type      Int       @default(1) // 1=通知, 2=公告, 3=制度
+  content   String    @db.Text
+  top       Boolean   @default(false)
+  status    Int       @default(1) // 0=草稿, 1=已发布
+  publishAt DateTime? @map("publish_at")
+  creatorId Int       @map("creator_id")
+  tenantId  Int       @default(1) @map("tenant_id")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, top])
+  @@index([tenantId])
+  @@map("oa_announcements")
+}
+
+model OaSchedule {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  title     String   @db.VarChar(128)
+  content   String?  @db.VarChar(500)
+  startTime DateTime @map("start_time")
+  endTime   DateTime @map("end_time")
+  location  String?  @db.VarChar(128)
+  allDay    Boolean  @default(false) @map("all_day")
+  tenantId  Int      @default(1) @map("tenant_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, startTime])
+  @@index([tenantId])
+  @@map("oa_schedules")
+}
+
+model OaMeetingRoom {
+  id        Int          @id @default(autoincrement())
+  name      String       @db.VarChar(100)
+  location  String?      @db.VarChar(128)
+  capacity  Int          @default(10)
+  equipment String?      @db.VarChar(255)
+  status    CommonStatus @default(ENABLE)
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("oa_meeting_rooms")
+}
+
+model OaMeetingRoomBooking {
+  id        Int      @id @default(autoincrement())
+  roomId    Int      @map("room_id")
+  userId    Int      @map("user_id")
+  subject   String   @db.VarChar(200)
+  startTime DateTime @map("start_time")
+  endTime   DateTime @map("end_time")
+  attendees Json?
+  status    Int      @default(1) // 1=已预定, 0=已取消
+  tenantId  Int      @default(1) @map("tenant_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([roomId, startTime, endTime])
+  @@index([tenantId])
+  @@map("oa_meeting_room_bookings")
+}
+
+model OaVehicle {
+  id          Int      @id @default(autoincrement())
+  plateNumber String   @unique @map("plate_number") @db.VarChar(32)
+  brand       String   @db.VarChar(64)
+  seats       Int      @default(5)
+  mileage     Int      @default(0)
+  status      Int      @default(1) // 1=空闲, 2=使用中, 3=维保中
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("oa_vehicles")
+}
+
+model OaVehicleApply {
+  id           Int       @id @default(autoincrement())
+  vehicleId    Int       @map("vehicle_id")
+  userId       Int       @map("user_id")
+  destination  String    @db.VarChar(255)
+  reason       String    @db.VarChar(500)
+  startTime    DateTime  @map("start_time")
+  endTime      DateTime  @map("end_time")
+  status       Int       @default(10) // 10=待审批, 20=已批准出行, 30=已驳回, 40=已归还
+  returnAt     DateTime? @map("return_at")
+  returnMileage Int?     @map("return_mileage")
+  tenantId     Int       @default(1) @map("tenant_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@index([vehicleId, status])
+  @@index([tenantId])
+  @@map("oa_vehicle_applies")
+}
+
+model OaSeal {
+  id        Int          @id @default(autoincrement())
+  name      String       @db.VarChar(100)
+  type      Int          @default(1) // 1=公章, 2=合同章, 3=财务章, 4=法人章
+  keeper    String?      @db.VarChar(64)
+  status    CommonStatus @default(ENABLE)
+  tenantId  Int          @default(1) @map("tenant_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("oa_seals")
+}
+
+model OaSealApply {
+  id        Int       @id @default(autoincrement())
+  sealId    Int       @map("seal_id")
+  userId    Int       @map("user_id")
+  title     String    @db.VarChar(200)
+  count     Int       @default(1)
+  reason    String    @db.VarChar(500)
+  status    Int       @default(10) // 10=待审批, 20=已同意, 30=已拒绝
+  auditTime DateTime? @map("audit_time")
+  tenantId  Int       @default(1) @map("tenant_id")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([sealId, status])
+  @@index([tenantId])
+  @@map("oa_seal_applies")
+}
+
+model OaReimbursement {
+  id          Int       @id @default(autoincrement())
+  no          String    @unique @db.VarChar(64)
+  userId      Int       @map("user_id")
+  type        Int       @default(1) // 1=日常报销, 2=差旅报销
+  title       String    @db.VarChar(200)
+  totalAmount Int       @default(0) @map("total_amount") // 分
+  details     Json      // [{ category, amount, remark }]
+  status      Int       @default(10) // 10=待审批, 20=已审批待付款, 30=已驳回, 40=已打款
+  auditTime   DateTime? @map("audit_time")
+  payTime     DateTime? @map("pay_time")
+  tenantId    Int       @default(1) @map("tenant_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId, status])
+  @@index([tenantId])
+  @@map("oa_reimbursements")
+}
+
+model OaOfficialDoc {
+  id        Int       @id @default(autoincrement())
+  docNo     String    @unique @map("doc_no") @db.VarChar(64)
+  direction Int       @default(1) // 1=发文, 2=收文
+  title     String    @db.VarChar(200)
+  urgency   Int       @default(1) // 1=平件, 2=急件, 3=特急
+  content   String    @db.Text
+  status    Int       @default(0) // 0=拟稿, 1=已签发/已签收
+  creatorId Int       @map("creator_id")
+  handleAt  DateTime? @map("handle_at")
+  tenantId  Int       @default(1) @map("tenant_id")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([direction, status])
+  @@index([tenantId])
+  @@map("oa_official_docs")
+}
+
+// ================= V5 垂直行业模块 10：PMS 项目管理与团队知识库 =================
+
+model PmsProject {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique @db.VarChar(64)
+  name        String    @db.VarChar(128)
+  description String?   @db.VarChar(500)
+  ownerUserId Int       @map("owner_user_id")
+  status      Int       @default(10) // 10=进行中, 20=已完成, 30=已归档
+  progress    Int       @default(0) // 0-100 完成百分比
+  startDate   DateTime? @map("start_date")
+  endDate     DateTime? @map("end_date")
+  tenantId    Int       @default(1) @map("tenant_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([ownerUserId])
+  @@index([tenantId])
+  @@map("pms_projects")
+}
+
+model PmsProjectMember {
+  id        Int      @id @default(autoincrement())
+  projectId Int      @map("project_id")
+  userId    Int      @map("user_id")
+  role      Int      @default(1) // 1=普通成员, 2=管理员, 3=负责人
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([projectId, userId])
+  @@map("pms_project_members")
+}
+
+model PmsIteration {
+  id        Int       @id @default(autoincrement())
+  projectId Int       @map("project_id")
+  name      String    @db.VarChar(100)
+  goal      String?   @db.VarChar(500)
+  status    Int       @default(0) // 0=规划中, 1=进行中, 2=已完成
+  startDate DateTime? @map("start_date")
+  endDate   DateTime? @map("end_date")
+  tenantId  Int       @default(1) @map("tenant_id")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([projectId])
+  @@index([tenantId])
+  @@map("pms_iterations")
+}
+
+model PmsWorkItem {
+  id             Int       @id @default(autoincrement())
+  projectId      Int       @map("project_id")
+  iterationId    Int?      @map("iteration_id")
+  type           Int       @default(1) // 1=需求, 2=任务, 3=缺陷
+  title          String    @db.VarChar(200)
+  description    String?   @db.Text
+  priority       Int       @default(2) // 1=低, 2=中, 3=高, 4=紧急
+  status         Int       @default(10) // 10=待处理, 20=进行中, 30=已完成, 40=已关闭
+  assigneeUserId Int?      @map("assignee_user_id")
+  creatorId      Int       @map("creator_id")
+  estimatedHours Float     @default(0) @map("estimated_hours")
+  actualHours    Float     @default(0) @map("actual_hours")
+  dueDate        DateTime? @map("due_date")
+  tenantId       Int       @default(1) @map("tenant_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([projectId, status])
+  @@index([iterationId])
+  @@index([tenantId])
+  @@map("pms_work_items")
+}
+
+model PmsWorkLog {
+  id         Int      @id @default(autoincrement())
+  workItemId Int      @map("work_item_id")
+  userId     Int      @map("user_id")
+  hours      Float
+  content    String?  @db.VarChar(500)
+  tenantId   Int      @default(1) @map("tenant_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([workItemId])
+  @@index([tenantId])
+  @@map("pms_work_logs")
+}
+
+model PmsKnowledgeLibrary {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(100)
+  description String?  @db.VarChar(500)
+  ownerUserId Int      @map("owner_user_id")
+  isPublic    Boolean  @default(false) @map("is_public")
+  tenantId    Int      @default(1) @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("pms_knowledge_libraries")
+}
+
+model PmsKnowledgeDoc {
+  id        Int       @id @default(autoincrement())
+  libraryId Int       @map("library_id")
+  parentId  Int       @default(0) @map("parent_id")
+  title     String    @db.VarChar(200)
+  content   String    @db.Text
+  viewCount Int       @default(0) @map("view_count")
+  likeCount Int       @default(0) @map("like_count")
+  deletedAt DateTime? @map("deleted_at") // 非空表示在回收站
+  creatorId Int       @map("creator_id")
+  tenantId  Int       @default(1) @map("tenant_id")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([libraryId, deletedAt])
+  @@index([tenantId])
+  @@map("pms_knowledge_docs")
+}
+
 
 
 
