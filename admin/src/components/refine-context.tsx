@@ -9,6 +9,20 @@ import zhCN from 'antd/locale/zh_CN';
 
 import { authProvider } from '../providers/auth-provider';
 import { dataProvider } from '../providers/data-provider';
+import { f1CoreResources } from '../config/resources/f1-core';
+import { f1MallResources } from '../config/resources/f1-mall';
+import { f2BpmReportResources } from '../config/resources/f2-bpm-report';
+import { f2AiResources } from '../config/resources/f2-ai';
+import { f3CrmResources } from '../config/resources/f3-crm';
+import { f3ErpResources } from '../config/resources/f3-erp';
+import { f4IotResources } from '../config/resources/f4-iot';
+import { f4ImResources } from '../config/resources/f4-im';
+import { f5WmsResources } from '../config/resources/f5-wms';
+import { f5MesResources } from '../config/resources/f5-mes';
+import { f6HrmResources } from '../config/resources/f6-hrm';
+import { f6FmsResources } from '../config/resources/f6-fms';
+import { f7OaResources } from '../config/resources/f7-oa';
+import { f7PmsResources } from '../config/resources/f7-pms';
 
 import {
   SettingOutlined,
@@ -763,6 +777,34 @@ export const RefineContext: React.FC<{ children: React.ReactNode }> = ({ childre
                 parent: 'mp',
               },
             },
+
+            // 批次 F1 扩展模块资源（系统/基础设施/支付/商城）
+            ...f1CoreResources,
+            ...f1MallResources,
+
+            // 批次 F2 扩展模块资源（工作流/报表大屏/AI大模型）
+            ...f2BpmReportResources,
+            ...f2AiResources,
+
+            // 批次 F3 扩展模块资源（客户关系管理 CRM / 进销存 ERP）
+            ...f3CrmResources,
+            ...f3ErpResources,
+
+            // 批次 F4 扩展模块资源（物联网 IoT / 即时通讯 IM）
+            ...f4IotResources,
+            ...f4ImResources,
+
+            // 批次 F5 扩展模块资源（仓储管理 WMS / 制造执行 MES）
+            ...f5WmsResources,
+            ...f5MesResources,
+
+            // 批次 F6 扩展模块资源（人力资源 HRM / 财务会计 FMS）
+            ...f6HrmResources,
+            ...f6FmsResources,
+
+            // 批次 F7 扩展模块资源（协同办公 OA / 项目管理 PMS）
+            ...f7OaResources,
+            ...f7PmsResources,
           ]}
           options={{
             syncWithLocation: true,
